@@ -1,0 +1,16 @@
+{
+  "datasource": "custom_docs",
+  "search_mode": "hybrid",
+  "verdict_mode": "conformance",
+  "chunking": {
+    "strategy": "article",
+    "size": 500,
+    "overlap": 50
+  },
+  "embedding": {
+    "provider": "upstage",
+    "backend": "pgvector"
+  },
+  "column_mapping": {},
+  "rationale": "문서형 데이터(article_markers=8, is_tabular=false)로 custom_docs 선택. 조항별 검색과 의미적 유사도 검색 모두 필요하므로 hybrid 모드. 규정 준수 검증이 주목적이므로 verdict_mode=conformance. 조항 단위로 청킹(article)하며, 평균 조항 길이(약 150-200자)를 고려해 size=500, overlap=50으로 설정. 대규모 문서 처리를 위해 pgvector 사용. 표형 데이터가 없으므로 column_mapping은 빈 객체."
+}

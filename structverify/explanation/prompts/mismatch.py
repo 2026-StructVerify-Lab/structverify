@@ -17,4 +17,4 @@ MISMATCH_PROMPT = """당신은 팩트체크 전문 작가입니다.
 - 기사 수치({claimed_value})와 공식 수치({official_value})를 반드시 정확히 인용
 - 위에 적힌 수치만 사용하세요. 새로운 수치를 만들어내지 마세요.
 - 불일치 유형({mismatch_reason})에 맞는 원인 설명 포함
-- KOSIS 출처 포함"""
+- 출처 포함"""

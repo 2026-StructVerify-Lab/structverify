@@ -1,13 +1,77 @@
-# StructVerify Backend (v3)
+# StructVerify
 
-`backend/` 디렉토리는 두 개의 레이어로 나뉜다.
+**문서가 규칙을 지켰는지 한 줄로 검사하는 라이브러리.** 내 규정집(PDF)이나 데이터 소스에
+문서를 대조하고, 결과에서 평범한 `True`/`False`를 읽는다. `transformers` 처럼 — 설정하고,
+`.` 찍어 부르고, 판정을 받는다.
+
+![Python](https://img.shields.io/badge/python-3.10%2B-blue)
+![License: MIT](https://img.shields.io/badge/license-MIT-green)
+![Providers](https://img.shields.io/badge/LLM-upstage%20%7C%20openai%20%7C%20gemini%20%7C%20hcx-orange)
+
+![StructVerify 데모 — 규정집으로 문서를 검사하고 준수/위반을 판정](docs/media/structverify_demo.gif)
+
+```python
+import structverify as sv
+
+rules = sv.Ruleset.from_file("safety_standard.pdf", provider="upstage")
+v = rules.check("총납 함량은 120mg/kg으로 측정되었다")
+
+v.compliant     # False        ← 평범한 True/False
+v.article       # "제3조 (총납) … 100mg/kg 이하"
+v.rule_value, v.claim_value, v.unit   # (100.0, 120.0, 'mg/kg')
+```
+
+## 설치
+
+```bash
+pip install structverify            # 코어 — 규정 준수 검사 (의존성 7개)
+pip install "structverify[kosis]"   # + 공공통계(KOSIS) 사실검증
+pip install "structverify[all]"     # 전부
+```
+
+> 코어는 `pydantic·httpx·pyyaml·openai·pdfplumber` 정도만 받는다. KOSIS(pgvector)·
+> URL 추출·Neo4j·FastAPI 플랫폼 등 무거운 건 전부 **필요할 때만** extra로.
+
+## 왜 StructVerify인가
+
+- **규정 준수 + 사실 검증을 하나의 API로.** `Ruleset`(내 규정집)과 `Verifier`(데이터 대조).
+- **내 데이터를 정답으로 (BYO ground truth).** 회사 규정 PDF·참조 CSV를 올려 검증.
+- **큰 규정집엔 ReAct 에이전트 루프.** 검색→판정→쿼리 재구성→재검색을 반복해 적용 조항을 찾음.
+- **provider 무관.** `upstage` \| `openai` \| `gemini` \| `hcx` — `api_key` 한 줄이면 끝.
+- **결과가 곧 boolean.** `.ok` `.compliant` `.violated` / `bool(result)` / iterable / `.to_dict()`.
+- **감독 학습 루프.** 확정 정답으로 자체 모델을 파인튜닝 — 실시간 감독·조기 종료·자가평가(EvalGate)까지 내장.
+
+## 30초 시작
+
+```python
+import structverify as sv
+
+# ① 규정 준수 — 내 규정집으로
+rules = sv.Ruleset.from_file("policy.pdf", provider="upstage", api_key="up_...")
+for v in rules.check_file("report.pdf"):        # 측정값 줄마다 자동 판정
+    print("✓" if v.compliant else "✗", v.article, v.rule_value, v.claim_value)
+
+# ② 사실 검증 — 회사 CSV를 기준 데이터로
+engine = sv.Verifier(provider="upstage", data=sv.DataSource.csv("reference.csv"))
+report = engine.verify("한국전력공사의 2023년 부채비율은 600%에 달했다.")
+report.ok                                        # 거짓 주장 없으면 True
+report.mismatches                                # 반박된 주장만
+```
+
+전체 API는 아래 [라이브러리 사용](#라이브러리-사용) 참조.
+
+---
+
+## 프로젝트 구조
+
+`backend/` 는 두 레이어로 나뉜다.
 
 | 디렉토리 | 역할 |
 |---|---|
-| `structverify/` | **검증 라이브러리** — Pipeline, Agent, Tools, Retrieval, Storage 등 핵심 로직 |
-| `sv_platform/` | **FastAPI 플랫폼** — REST API, 인증, Job 관리, DB ORM. `structverify/`를 wrap |
+| `structverify/` | **검증 라이브러리** — Pipeline, Agent, Tools, Retrieval 등 핵심 로직 (본 문서) |
+| `sv_platform/` | **FastAPI 플랫폼** — REST API, 인증, Job, DB. `structverify/`를 wrap (`pip install "structverify[platform]"`) |
 
-본 문서는 라이브러리(`structverify/`)에 집중. 플랫폼은 [sv_platform/README.md](sv_platform/README.md) 참조.
+플랫폼은 [sv_platform/README.md](sv_platform/README.md) 참조.
 
 ---
 
@@ -142,30 +206,150 @@ backend/structverify/
 
 ## 라이브러리 사용
 
+`import structverify as sv` 한 줄로 시작하는 **인체공학적 고수준 API**를 제공한다.
+`transformers` 처럼 — provider 를 한 번 설정하고, 메서드를 부르면, 결과 객체에서
+`.ok` / `.compliant` 같은 **평범한 True/False** 를 바로 읽는다. 모든 sync 메서드는
+`a` 접두사 async 쌍을 가진다 (`check`/`acheck`, `verify`/`averify`).
+
+> 🏃 **바로 돌려볼 수 있는 예제**: [`examples/`](examples/README.md) — 규정 준수 빠른 시작,
+> CSV/DB 사실검증(에이전틱 포함), 설정·대시보드, 감독 학습 루프, 학습 모델 주입까지
+> 시나리오별 단일 파일 6종. 시연 데이터 동봉이라 `python examples/01_quickstart_conformance.py` 로 즉시 실행.
+
+### ① 규정 준수 검사 — `Ruleset` (내 규정집으로 검증)
+
+PDF/txt 규정집(안전기준·사내정책·표시기준 등)을 색인하고, 문장이 그 규정을 지키는지 판정한다.
+규정집만 있으면 되므로 외부 데이터 없이 바로 돌아간다.
+
+```python
+import structverify as sv
+
+rules = sv.Ruleset.from_file("safety_standard.pdf", provider="upstage", api_key="up_...")
+len(rules)                   # 색인된 조항 수
+
+v = rules.check("총납 함량은 120mg/kg으로 측정되었다")
+v.compliant                  # False   ← 평범한 True/False
+v.violated                   # True
+v.article                    # "제3조 (총납) … 100mg/kg 이하"
+v.rule_value, v.claim_value, v.unit   # (100.0, 120.0, 'mg/kg')
+v.reason                     # 판정 근거 (자연어)
+
+# 문서 전체 — 측정값이 있는 줄마다 자동 판정
+for v in rules.check_file("시험성적서.pdf"):
+    print("✓" if v.compliant else "✗", v.article, v.rule_value, v.claim_value)
+```
+
+**큰 규정집 → ReAct 에이전트 루프 (`agent=True`).** 조항이 많아 한 번의 top-k 검색으로
+적용 조항을 놓칠 수 있을 때, KOSIS 사실검증과 같은 방식으로 **검색 → 판정 → (애매하면)
+쿼리 재구성 → 재검색**을 반복한다. 판정이 확정(준수/위반)될 때까지 스스로 조항을 찾아간다.
+
+```python
+rules = sv.Ruleset.from_file("big_rulebook.pdf", provider="upstage", agent=True)
+v = rules.check("화장품 납 함량은 30㎍/g으로 측정되었다")
+v.violated      # True
+v.iterations    # 몇 바퀴 만에 확정했는지 (1 = 한 번에, >1 = 재검색함)
+
+rules.check("…", agent=True)   # 규정집은 direct로 만들고 이 문장만 에이전트로
+```
+
+### ② 사실 검증 — `verify` / `Verifier` (데이터 소스 대조)
+
+문서의 수치·사실 주장을 설정된 데이터 소스(통계 카탈로그 등)와 대조한다.
+
+```python
+import structverify as sv
+
+# 한 줄
+report = sv.verify("과수농가 65세 이상 비율은 64.2%다", provider="upstage")
+report.ok                    # 거짓 주장이 없으면 True
+if report:                   # Report 자체가 True/False
+    print("거짓 주장 없음")
+
+# 엔진 재사용
+engine = sv.Verifier(provider="upstage", api_key="up_...")
+report = engine.verify(long_text)
+report.mismatches            # 반박된 주장만
+for r in report:             # 순회 가능 (len(report) == 주장 수)
+    print(r.verdict, r.confidence, r.value, r.reason)
+```
+
+**기준 데이터 연결 — `DataSource`.** 기본은 내장 KOSIS 공공통계지만, `data=` 로
+**회사 데이터**(참조 통계 CSV 등)를 기준으로 삼을 수 있다. 검증은 그 소스를 대상으로
+ReAct 에이전트가 검색→조회→판정한다.
+
+```python
+# 회사 참조 통계 CSV (indicator,year,region,value,unit 행)
+engine = sv.Verifier(provider="upstage", data=sv.DataSource.csv("부채비율.csv"))
+engine.verify("한국전력공사의 2023년 부채비율은 600%에 달했다.").mismatches
+
+sv.DataSource.csv("t.csv", columns={"value": "amount"})   # 컬럼명 커스텀
+sv.DataSource.docs("policies/")                            # 회사 문서(의미검색)
+sv.DataSource.db("postgresql://…", table="kpi")           # 회사 DB (sqlite/postgres/snowflake …, [db] extra)
+sv.DataSource.kosis()                                      # 내장 공공통계(기본)
+sv.Verifier(provider="upstage", data="부채비율.csv")        # 경로 문자열도 OK(확장자 추론)
+```
+
+> 예산·한도처럼 *규정 준수* 성격의 회사 데이터는 위 사실검증보다 **`Ruleset`**(①)이 적합하다.
+
+### 결과 객체 요약
+
+| 객체 | 핵심 boolean | 주요 필드 |
+|---|---|---|
+| `Verdict` (규정 준수) | `.compliant` · `.violated` · `bool(v)` | `.article` `.rule_value` `.claim_value` `.unit` `.reason` |
+| `Report` (문서) | `.ok` · `bool(report)` | `.results` `.matches` `.mismatches` `.unverifiable` (iterable, `len()`) |
+| `Result` (주장) | `.ok` · `.is_match` · `bool(r)` | `.verdict` `.claim` `.reason` `.confidence` `.value` `.source` |
+
+모든 결과 객체는 `.to_dict()`(JSON 직렬화)와 사람이 읽는 `repr` 을 지원한다.
+
+### provider 설정
+
+`provider` 는 `upstage` \| `openai` \| `gemini` \| `hcx`. `api_key` 를 직접 넘기면 환경변수
+없이 동작하고, 생략하면 provider별 환경변수(`UPSTAGE_API_KEY` · `OPENAI_API_KEY` ·
+`GEMINI_API_KEY` · `NCP_API_KEY`)를 사용한다.
+
+```python
+sv.build_config(provider="upstage", api_key="up_...", tolerance=1.0)  # 전체 엔진 config dict
+```
+
+### 저수준 API (파이프라인 직접 제어)
+
 ```python
 from structverify.core.pipeline import VerificationPipeline
 
 pipeline = VerificationPipeline()    # config/default.yaml 자동 로드
-
-# 텍스트 입력
-report = await pipeline.run(
-    "올해 4월 출생아 수는 총 2만 717명으로 지난해 같은 달(1만 9059명)보다 8.7% 늘었다.",
-    source_type="text",
-)
-
-# URL 입력 (trafilatura 1차 + LLMScraper 폴백 자동 추출)
-report = await pipeline.run("https://example.com/article", source_type="url")
-
-# 사전 추출 본문 재사용 (sv_platform이 이 경로로 호출 — P13/P18)
-report = await pipeline.run(url, source_type="url", source_text=already_extracted)
-
+report = await pipeline.run("...", source_type="text")   # url | pdf | docx | text
 for r in report.results:
     print(r.verdict, r.confidence, r.evidence.official_value, r.explanation)
-    if r.supporting_evidence:
-        # derived claim의 prev 시점 등 보조 데이터 (P7)
-        for s in r.supporting_evidence:
-            print("  supporting:", s.time_period, s.official_value)
 ```
+
+### ③ 감독 학습 루프 — `LearningLoop` (내 데이터로 모델 기르기)
+
+검증에서 나온 **확정 정답**으로 자체 7B 모델을 LoRA 파인튜닝한다. "그냥 학습 스크립트"가
+아니라 **감독 에이전트 3종**이 붙는 게 차별점 — 🕵 DataCurator(데이터 품질·중복·편중 격리),
+🩺 TrainDoctor(v0.3.1+: **실시간 감독** — 터미널 한 줄 UI, plateau/발산이면 스스로 조기 종료),
+🚦 EvalGate(학습 전/후를 검증 엔진으로 자가평가 → 채택/거부).
+
+```python
+from structverify.training import LearningLoop
+
+loop = LearningLoop(engine, base_model="unsloth/Qwen2.5-7B-Instruct")
+loop.add_seed().add_reports(reports).add_jsonl("corrections.jsonl")   # 데이터 수집 (체이닝)
+ds, curation = loop.prepare("train.jsonl")            # 🕵 품질검사 → clean 데이터셋
+loop.train(ds, "./adapter", backend="auto",           # NVIDIA→QLoRA · Apple Silicon→MLX
+           run=True, early_stop=True, patience=200)   # 🩺 수렴하면 스스로 멈춤
+loop.diagnose("./adapter/trainer_state.json")         # 🩺 사후 진단 + 처방
+gate = loop.evaluate(eval_set, tuned_engine=tuned)    # 🚦 개선 확인 후에만 채택
+```
+
+학습 중 터미널에는 감독 한 줄만 갱신된다 (색상은 tty 자동 감지 · `NO_COLOR`/`SV_COLOR` 지원):
+
+```
+🧠 336/2496 ▓░░░░░░░  13% · loss 0.108 ▆█▄▄▁▁ · lr 1.5e-04 · ETA 2:29 · ⚡1 · 🩺 수렴 유지
+✂ step 336: 200스텝 동안 이동평균 개선 없음. 더 학습해도 이득이 없어 조기 종료합니다.
+```
+
+GPU 레시피는 extras로: `[training]`(NVIDIA — RTX 3060/Colab T4·L4, unsloth QLoRA) ·
+`[training-mac]`(Apple Silicon — MLX). 코어(수집·품질검사·진단·평가)는 GPU 불필요.
+학습 후 어댑터 확인은 `python -m structverify.training.recipe.sample --adapter ./adapter`.
 
 ---
 
@@ -618,3 +802,20 @@ pytest -k "schema_inductor"         # 특정 키워드
 - ✅ 최근 1~3년 + 전국/시도 단위 + 단순 absolute / growth_rate
 - ✅ "출생아 수", "고용률", "실업률", "소비자물가지수" 등 KOSIS 핵심 통계
 - ⚠️ 강원도/전라북도/제주도 시도 (개명 영향), 1990년대 이전, 외국 통계는 피하거나 사전 해명
+
+---
+
+## 라이선스
+
+**StructVerify는 [MIT 라이선스](LICENSE)** — 자유롭게 사용·수정·배포 가능.
+
+의존성도 모두 **permissive 라이선스**만 사용한다 (copyleft 오염 없음):
+
+| 범위 | 패키지 | 라이선스 |
+|---|---|---|
+| **코어** | pydantic, pyyaml · httpx, python-dotenv, uvicorn · openai, json5, asyncpg, trafilatura, neo4j, mlflow, boto3, snowflake · pdfplumber, kss, redis, fastapi, sqlalchemy, langfuse, python-docx | MIT · BSD-3 · Apache-2.0 |
+| **격리(opt-in)** | PyMuPDF (`[pdf-ocr]` extra) | ⚠️ **AGPL-3.0** |
+
+> 유일한 copyleft인 **PyMuPDF(AGPL)** 는 고급 OCR PDF 파이프라인 전용으로 `[pdf-ocr]`
+> extra에 격리했다. 기본 PDF 처리는 **pdfplumber(MIT)** 를 쓰므로, `pip install structverify`
+> 및 `[all]` 어떤 경로로도 AGPL이 딸려오지 않는다. AGPL이 괜찮은 경우에만 직접 opt-in.

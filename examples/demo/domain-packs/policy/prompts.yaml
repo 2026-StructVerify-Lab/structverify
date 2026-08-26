@@ -1,0 +1,42 @@
+# 데모 전용 domain pack — policy 도메인(예산/행정)의 check-worthiness를
+#   컴플라이언스(규정/예산/신청) 정의로 *교체*. (few-shot append로는 기본 프롬프트의
+#   '공식 통계만' 기준을 못 이겨서, claim_worthiness_prompt로 base를 통째 바꾼다.)
+# 사용: config["domain_packs_dir"] 를 examples/demo/domain-packs 로 지정.
+
+# base 프롬프트 교체 (resolve_step_prompt가 {step}_prompt 를 우선 사용)
+claim_worthiness_prompt: |
+  규정·예산·경비 준수 검증 담당자로서, 아래 문장이 *내부 규정/데이터와 대조 가능한 수치 주장/신청*인지 판별하세요.
+
+  [검증 대상 = true]
+  1. 금액·수량·비율·기간 등 구체적 수치를 포함한 신청/집행/기준 문장
+     (예: 예산·경비·출장비·한도·수당·계약금액·재고량·인원 등)
+  2. 규정/기준/사내 데이터와 대조해 준수·위반을 판정할 수 있는 사실 주장
+
+  [검증 대상 아님 = false]
+  - 미래 목표/전망/의견: "내년 예산을 늘릴 계획이다"
+  - 수치 없는 서술/절차 설명
+
+  [예시]
+  ✓ "마케팅팀 2026년 예산으로 6000만원을 신청했다" → true
+  ✓ "출장비로 80만원을 신청했다" → true
+  ✓ "이번 계약 금액은 3000만원이다" → true
+  ✗ "내년에는 예산을 확대할 방침이다" → false
+
+  문장: "{sentence}"
+
+  중요:
+  - true이면 score는 0.5 이상, false이면 0.5 미만
+  - JSON만 출력. 설명 금지.
+
+  JSON:
+  {{"is_check_worthy": false, "score": 0.0, "claim_type": null}}
+
+claim_worthiness_examples:
+  - input: "마케팅팀의 2026년 예산으로 6000만원을 신청했다."
+    output: '{"is_check_worthy": true, "score": 0.9, "claim_type": "absolute"}'
+  - input: "2026년 출장비로 80만원을 신청합니다."
+    output: '{"is_check_worthy": true, "score": 0.9, "claim_type": "absolute"}'
+  - input: "법인카드로 50만원을 결제 신청했다."
+    output: '{"is_check_worthy": true, "score": 0.9, "claim_type": "absolute"}'
+  - input: "이번 계약 금액은 3000만원이다."
+    output: '{"is_check_worthy": true, "score": 0.9, "claim_type": "absolute"}'

@@ -1,0 +1,20 @@
+{
+  "datasource": "hybrid",
+  "search_mode": "hybrid",
+  "verdict_mode": "numeric",
+  "chunking": {
+    "strategy": "article",
+    "size": 500,
+    "overlap": 100
+  },
+  "embedding": {
+    "provider": "upstage",
+    "backend": "pgvector"
+  },
+  "column_mapping": {
+    "조항": "content",
+    "물질": "substance",
+    "한도값": "limit_value"
+  },
+  "rationale": "데이터가 표형(수치 한도)과 자연어 문서(조항 텍스트)가 혼합된 hybrid 형태이므로 datasource=hybrid. 정확한 수치 검색(keyword)과 조항 내용 유사도 검색(embedding)이 모두 필요하므로 search_mode=hybrid. 한도값 비교(numeric verdict)가 주요 목적이므로 verdict_mode=numeric. 문서는 조항 단위로 의미 있는 청크를 형성하므로 chunking.strategy=article, size=500자(조항 평균 길이), overlap=100자로 설정. 대규모 데이터 예상으로 embedding.backend=pgvector. column_mapping은 표형 데이터의 핵심 필드(조항, 물질, 한도값)를 매핑하여 구조화된 검색 지원."
+}

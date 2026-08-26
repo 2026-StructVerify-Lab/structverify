@@ -36,8 +36,8 @@ from __future__ import annotations
 import re
 from urllib.parse import urlparse
 import httpx
-import trafilatura, json
-from bs4 import BeautifulSoup
+import json
+# trafilatura(URL 추출)·bs4(HTML 파싱)는 선택 의존성([url] extra) — 사용처에서 지연 import.
 
 from structverify.core.schemas import SourceType
 from structverify.preprocessing.pdf import extract_pdf_to_markdown
@@ -151,6 +151,7 @@ def _try_trafilatura(url: str) -> str:
     [v3 김예슬] trafilatura로 URL 본문 추출. 실패 시 빈 문자열 반환 (예외 발생 안 함).
     """
     try:
+        import trafilatura  # 선택 의존성 (pip install "structverify[url]")
         downloaded = trafilatura.fetch_url(url)
         if not downloaded:
             return ""
@@ -402,6 +403,7 @@ async def _scrape_chosun_fixed(url: str) -> str:
         logger.warning(f"조선일보 HTML 요청 실패: {e}")
         return ""
 
+    from bs4 import BeautifulSoup  # 선택 의존성 (pip install "structverify[url]")
     soup = BeautifulSoup(html, "html.parser")
 
     title = ""
@@ -494,6 +496,7 @@ def _extract_chosun_fusion_body(html: str) -> tuple[str, str]:
 
 def _html_to_plain_text(fragment: str) -> str:
     """HTML fragment를 순수 텍스트로 변환"""
+    from bs4 import BeautifulSoup  # 선택 의존성 (pip install "structverify[url]")
     soup = BeautifulSoup(fragment, "html.parser")
     text = soup.get_text(separator=" ", strip=True)
     return text.strip()

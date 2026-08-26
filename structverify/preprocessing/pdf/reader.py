@@ -8,7 +8,14 @@ from __future__ import annotations
 import os
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
-import fitz  # PyMuPDF
+# PyMuPDF (fitz) is optional and AGPL-3.0 licensed — it powers only this advanced
+# OCR / image-rendering PDF pipeline, never the core library. Import lazily so the
+# package installs and imports cleanly without it; callers that actually use this
+# module get a clear install hint. (The core PDF path uses pdfplumber, MIT.)
+try:
+    import fitz  # PyMuPDF
+except ImportError:  # pragma: no cover
+    fitz = None
 
 from structverify.preprocessing.pdf.models import PageText
 from structverify.utils.logger import get_logger
@@ -16,10 +23,20 @@ from structverify.utils.logger import get_logger
 logger = get_logger(__name__)
 
 
+def _require_fitz():
+    if fitz is None:
+        raise ImportError(
+            "This PDF feature needs PyMuPDF. Install it with "
+            "`pip install \"structverify[pdf-ocr]\"` (note: PyMuPDF is AGPL-3.0)."
+        )
+    return fitz
+
+
 # ── PyMuPDF 페이지 텍스트 ────────────────────────────────────────────────
 
 def extract_page(pdf_path: str, page_no: int) -> PageText:
     """단일 페이지 PyMuPDF 추출. 프로세스 병렬에서도 동작하도록 순수 함수."""
+    _require_fitz()
     with fitz.open(pdf_path) as doc:
         page = doc[page_no]
         txt = page.get_text("text") or ""
@@ -34,6 +51,7 @@ def extract_page(pdf_path: str, page_no: int) -> PageText:
 
 def extract_all_pages(pdf_path: str) -> list[PageText]:
     """페이지 단위 병렬 추출. 페이지 수 2 이하는 순차(오버헤드 방지)."""
+    _require_fitz()
     with fitz.open(pdf_path) as doc:
         n = doc.page_count
     if n <= 2:
@@ -49,6 +67,7 @@ def extract_all_pages(pdf_path: str) -> list[PageText]:
 
 def get_image_rects(pdf_path: str, page_no: int) -> list[tuple]:
     """페이지의 이미지 xref bbox 목록 (중복 xref 제거)."""
+    _require_fitz()
     rects: list[tuple] = []
     with fitz.open(pdf_path) as doc:
         page = doc[page_no]
@@ -70,6 +89,7 @@ def get_image_rects(pdf_path: str, page_no: int) -> list[tuple]:
 def render_region_png(pdf_path: str, page_no: int, bbox: tuple | None = None,
                       dpi: int = 300) -> bytes:
     """페이지 일부 또는 전체를 PNG 바이트로 렌더링. OCR 입력으로 사용."""
+    _require_fitz()
     with fitz.open(pdf_path) as doc:
         page = doc[page_no]
         mat = fitz.Matrix(dpi / 72, dpi / 72)

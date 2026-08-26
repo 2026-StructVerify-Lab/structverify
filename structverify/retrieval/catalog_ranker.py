@@ -89,9 +89,13 @@ def _build_prompt(
     time_period: str,
     parent_path: str,
     candidates: list[dict],
+    source_context: str = "",
 ) -> str:
-    """LLM 프롬프트 구성. candidates는 _normalize_candidate_for_prompt 결과."""
+    """LLM 프롬프트 구성. candidates는 _normalize_candidate_for_prompt 결과.
 
+    source_context가 있으면(회사 등 임의 소스) *소스 무관 중립 프롬프트*를 쓴다 —
+    'KOSIS/해외 통계' 같은 공공통계 전용 가정을 넣지 않는다.
+    """
     cands_lines: list[str] = []
     for i, c in enumerate(candidates, start=1):
         line = f"  [{i}] id={c['id']!r}\n      name={c['name']!r}"
@@ -101,6 +105,34 @@ def _build_prompt(
             line += f"\n      category_path={c['category_path']!r}"
         cands_lines.append(line)
     cands_block = "\n".join(cands_lines) if cands_lines else "  (없음)"
+
+    if source_context:
+        # ── 소스 무관 중립 랭커 (방대한 회사 데이터 등) ──
+        return f"""당신은 '검증 기준 데이터' 후보 ranking reviewer입니다.
+아래 주장을 검증하기에 적합한 후보를 의미 매칭 정도로 0~1 점수로 매기세요.
+
+[검증 기준 데이터]
+{source_context}
+
+[사용자 주장]
+- 원문: {claim_text or '(없음)'}
+- 검증 지표: {indicator or '(없음)'}
+- 대상/지역: {population or '(없음)'}
+- 시점: {time_period or '(없음)'}
+
+[후보 N개]
+{cands_block}
+
+[판단 기준]
+1. 후보의 이름/지표가 주장의 지표와 *의미상 일치*하면 score ↑ (같은 대상을 가리키는가?).
+2. 대상/지역/시점이 맞으면 가점. 지표 자체가 다르면 감점.
+3. 무관한 지표는 score 0.0~0.1. (공공/해외 여부는 판단하지 말 것 — 이 소스가 정답 기준이다.)
+4. score: 0.9~1.0 정확 / 0.5~0.8 도메인 맞고 부분 / 0.2~0.4 광범위·협소 / 0.0~0.1 무관.
+
+[응답 — JSON only, 모든 후보]
+{{"rankings": [{{"id": "<후보 id>", "score": 0.95, "reason": "<한 줄>"}}, ...]}}
+* id는 입력 candidates의 id 그대로. 누락 후보는 score=0.0 처리.
+"""
 
     return f"""당신은 KOSIS 통계표 ranking reviewer입니다. 사용자 claim 검증에 적합한
 *표 후보 N개를 의미 매칭 정도로 비교*해 0~1 점수로 ranking 하세요.
@@ -235,6 +267,9 @@ async def rank_candidates(
     _rk = _cfg.get("catalog_ranker") or {}
     model_tier = str(_rk.get("model_tier") or _DEFAULT_MODEL_TIER).strip().lower()
 
+    # 소스 프로파일이 있으면 그 컨텍스트로 *중립 랭커*를 쓴다 (KOSIS 편향 제거).
+    _plan = ((config or {}).get("_source_profile") or {}).get("retrieval_plan") or {}
+    _source_context = str(_plan.get("ranker_context") or "")
     prompt = _build_prompt(
         claim_text=claim_text,
         indicator=indicator,
@@ -242,6 +277,7 @@ async def rank_candidates(
         time_period=time_period,
         parent_path=parent_path,
         candidates=norm_cands,
+        source_context=_source_context,
     )
 
     from structverify.utils.llm_client import LLMClient

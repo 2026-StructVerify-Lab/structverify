@@ -116,39 +116,42 @@ def _extract_numbers_from_text(text: str) -> set[float]:
     """
     numbers: set[float] = set()
 
+    # 콤마 포함 숫자 그룹을 안전 파싱 (예: "1,500" → 1500). 콤마가 없으면 그대로.
+    # [버그수정] 기존 (\d+)는 "1,500만"에서 콤마에 끊겨 "500만"=5,000,000으로 오파싱 →
+    #           [\d,]+로 콤마를 포함해 "1,500만"=15,000,000으로 올바르게.
+    def _n(s: str) -> int:
+        return int(s.replace(",", ""))
+
     # [박재윤 - 2026-05-18] "N만 N천" 복합 패턴 (앞 패턴보다 먼저 실행 필요)
     # "2869만 3000명" → 28693000
     # "159만 명" 같은 경우와 구분: 뒤 숫자가 1000 단위인 경우
-    for m in re.finditer(r"(\d+)\s*만\s*(\d{4})", text):
-        n = int(m.group(1)) * 10000 + int(m.group(2))
-        numbers.add(float(n))
+    for m in re.finditer(r"([\d,]+)\s*만\s*(\d{4})", text):
+        numbers.add(float(_n(m.group(1)) * 10000 + int(m.group(2))))
 
     # 1) 한글 단위 — "N만 M" 또는 "N만"
-    for m in re.finditer(r"(\d+)\s*만\s*(\d+)?", text):
-        n = int(m.group(1)) * 10000
+    for m in re.finditer(r"([\d,]+)\s*만\s*([\d,]+)?", text):
+        n = _n(m.group(1)) * 10000
         if m.group(2):
-            n += int(m.group(2))
+            n += _n(m.group(2))
         numbers.add(float(n))
 
-
     # 2) 한글 단위 — "N억 M" 또는 "N억"
-    for m in re.finditer(r"(\d+)\s*억\s*(\d+)?", text):
-        n = int(m.group(1)) * 100_000_000
+    for m in re.finditer(r"([\d,]+)\s*억\s*([\d,]+)?", text):
+        n = _n(m.group(1)) * 100_000_000
         if m.group(2):
-            n += int(m.group(2))
+            n += _n(m.group(2))
         numbers.add(float(n))
 
     # 3) 한글 단위 — "N천 M" (앞에 만/억 없을 때만)
-    for m in re.finditer(r"(?<![만억\d])(\d+)\s*천\s*(\d+)?", text):
-        n = int(m.group(1)) * 1000
+    for m in re.finditer(r"(?<![만억\d,])([\d,]+)\s*천\s*([\d,]+)?", text):
+        n = _n(m.group(1)) * 1000
         if m.group(2):
-            n += int(m.group(2))
+            n += _n(m.group(2))
         numbers.add(float(n))
-    
+
     # "N만 M천" 복합 패턴
-    for m in re.finditer(r"(\d+)\s*만\s*(\d+)\s*천", text):
-        n = int(m.group(1)) * 10000 + int(m.group(2)) * 1000
-        numbers.add(float(n))
+    for m in re.finditer(r"([\d,]+)\s*만\s*([\d,]+)\s*천", text):
+        numbers.add(float(_n(m.group(1)) * 10000 + _n(m.group(2)) * 1000))
 
     # 4) 일반 숫자 (콤마 포함 정수 + 소수)
     for m in re.finditer(r"[\d,]+(?:\.\d+)?", text):

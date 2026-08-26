@@ -42,11 +42,13 @@ def test_verify_match():
 
 
 def test_verify_mismatch():
+    # 오차 밴드: ≤10% MATCH / 10~30% UNVERIFIABLE / 30~90% MISMATCH.
+    # 10 vs 5 = 50% 오차 → MISMATCH 밴드 (10 vs 7.2=28%는 의도상 UNVERIFIABLE).
     claim = Claim(doc_id=uuid4(), block_id="b0", sent_id="s0",
                   claim_text="실업률 10%",
                   schema=ClaimSchema(value=10.0),
                   source_offset=SourceOffset())
-    evidence = Evidence(source_name="KOSIS", official_value=7.2)
+    evidence = Evidence(source_name="KOSIS", official_value=5.0)
     result = verify_claim(claim, evidence)
     assert result.verdict == VerdictType.MISMATCH
 

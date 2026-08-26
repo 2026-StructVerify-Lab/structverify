@@ -27,7 +27,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from sv_platform.config import settings
 from sv_platform.db import dispose_engine, init_engine
-from sv_platform.api.routes import api_keys, auth, datasources, health, jobs, verify
+from sv_platform.api.routes import api_keys, auth, config as config_route, datasources, health, jobs, verify
 
 
 @asynccontextmanager
@@ -63,6 +63,7 @@ app.include_router(api_keys.router)
 app.include_router(verify.router)
 app.include_router(jobs.router)
 app.include_router(datasources.router)
+app.include_router(config_route.router)
 
 
 @app.get("/", tags=["root"])

@@ -1,0 +1,255 @@
+{"claim": "누적 순매출은 21,791억 달러", "expected": "match"}
+{"claim": "누적 고객은 75만 명", "expected": "mismatch"}
+{"claim": "건당 평균 주문금액은 151,087.0달러", "expected": "match"}
+{"claim": "MIDDLE EAST 순매출 4,353억 달러", "expected": "match"}
+{"claim": "AMERICA 순매출 4,348억 달러", "expected": "match"}
+{"claim": "FURNITURE 부문 4,358억 달러", "expected": "match"}
+{"claim": "MACHINERY 부문 4,362억 달러", "expected": "match"}
+{"claim": "1996년 3,315억 달러", "expected": "match"}
+{"claim": "1993년 3,308억 달러", "expected": "match"}
+{"claim": "AFRICA 순매출 8,274억 달러", "expected": "mismatch"}
+{"claim": "AMERICA 순매출 4,348억 달러", "expected": "match"}
+{"claim": "MIDDLE EAST 순매출 9,576억 달러", "expected": "mismatch"}
+{"claim": "ASIA 순매출 4,367억 달러", "expected": "match"}
+{"claim": "FURNITURE 부문 2,614억 달러", "expected": "mismatch"}
+{"claim": "BUILDING 부문 4,364억 달러", "expected": "match"}
+{"claim": "1992년 4,636억 달러", "expected": "mismatch"}
+{"claim": "1994년 5,294억 달러", "expected": "mismatch"}
+{"claim": "1997년 3,304억 달러", "expected": "match"}
+{"claim": "완료 주문은 3,654,592 건", "expected": "mismatch"}
+{"claim": "미반품 거래는 3,037만 건", "expected": "match"}
+{"claim": "AMERICA 순매출 4,348억 달러", "expected": "match"}
+{"claim": "ASIA 순매출 4,367억 달러", "expected": "match"}
+{"claim": "MIDDLE EAST 순매출 6,094억 달러", "expected": "mismatch"}
+{"claim": "MACHINERY 부문 4,362억 달러", "expected": "match"}
+{"claim": "BUILDING 부문 4,364억 달러", "expected": "match"}
+{"claim": "미반품 거래는 54,672,825 건", "expected": "mismatch"}
+{"claim": "1995년 7,271억 달러", "expected": "mismatch"}
+{"claim": "1992년 1,987억 달러", "expected": "mismatch"}
+{"claim": "1994년 3,309억 달러", "expected": "match"}
+{"claim": "TRUCK 배송이 856만 건", "expected": "match"}
+{"claim": "미반품 거래는 30,373,792 건", "expected": "match"}
+{"claim": "누적 순매출은 21,791억 달러", "expected": "match"}
+{"claim": "누적 고객은 1,500,000명", "expected": "match"}
+{"claim": "건당 평균 주문금액은 151,087.0달러", "expected": "match"}
+{"claim": "AUTOMOBILE 부문 4,359억 달러", "expected": "match"}
+{"claim": "BUILDING 부문 9,600억 달러", "expected": "mismatch"}
+{"claim": "REG AIR 배송이 599만 건", "expected": "mismatch"}
+{"claim": "EUROPE 순매출 4,369억 달러", "expected": "match"}
+{"claim": "MIDDLE EAST 순매출 9,576억 달러", "expected": "mismatch"}
+{"claim": "AUTOMOBILE 부문 6,974억 달러", "expected": "mismatch"}
+{"claim": "HOUSEHOLD 부문 4,348억 달러", "expected": "match"}
+{"claim": "BUILDING 부문 9,600억 달러", "expected": "mismatch"}
+{"claim": "1998년 1,162억 달러", "expected": "mismatch"}
+{"claim": "1997년 3,304억 달러", "expected": "match"}
+{"claim": "1996년 3,315억 달러", "expected": "match"}
+{"claim": "AIR 배송이 856만 건", "expected": "match"}
+{"claim": "미반품 거래는 30,373,792 건", "expected": "match"}
+{"claim": "누적 순매출은 21,791억 달러", "expected": "match"}
+{"claim": "누적 고객은 1,500,000명", "expected": "match"}
+{"claim": "건당 평균 주문금액은 151,087.0달러", "expected": "match"}
+{"claim": "AMERICA 순매출 4,348억 달러", "expected": "match"}
+{"claim": "ASIA 순매출 4,367억 달러", "expected": "match"}
+{"claim": "EUROPE 순매출 4,369억 달러", "expected": "match"}
+{"claim": "AFRICA 순매출 2,613억 달러", "expected": "mismatch"}
+{"claim": "AUTOMOBILE 부문 4,359억 달러", "expected": "match"}
+{"claim": "FURNITURE 부문 4,358억 달러", "expected": "match"}
+{"claim": "완료 주문은 7,309,184 건", "expected": "match"}
+{"claim": "ASIA 순매출 4,367억 달러", "expected": "match"}
+{"claim": "AMERICA 순매출 4,348억 달러", "expected": "match"}
+{"claim": "MIDDLE EAST 순매출 4,353억 달러", "expected": "match"}
+{"claim": "EUROPE 순매출 4,369억 달러", "expected": "match"}
+{"claim": "완료 주문은 10,963,776 건", "expected": "mismatch"}
+{"claim": "TRUCK 배송이 856만 건", "expected": "match"}
+{"claim": "미반품 거래는 3,037만 건", "expected": "match"}
+{"claim": "누적 순매출은 21,791억 달러", "expected": "match"}
+{"claim": "누적 고객은 2,700,000명", "expected": "mismatch"}
+{"claim": "건당 평균 주문금액은 151,087.0달러", "expected": "match"}
+{"claim": "TRUCK 배송이 1,713만 건", "expected": "mismatch"}
+{"claim": "미반품 거래는 30,373,792 건", "expected": "match"}
+{"claim": "1996년 4,641억 달러", "expected": "mismatch"}
+{"claim": "1993년 4,631억 달러", "expected": "mismatch"}
+{"claim": "완료 주문은 10,963,776 건", "expected": "mismatch"}
+{"claim": "FOB 배송이 4,284,880 건", "expected": "mismatch"}
+{"claim": "누적 순매출은 3조 4,865억 달러", "expected": "mismatch"}
+{"claim": "누적 고객은 1,500,000명", "expected": "match"}
+{"claim": "건당 평균 주문금액은 151,087.0달러", "expected": "match"}
+{"claim": "1996년 3,315억 달러", "expected": "match"}
+{"claim": "1997년 3,304억 달러", "expected": "match"}
+{"claim": "1993년 7,277억 달러", "expected": "mismatch"}
+{"claim": "완료 주문은 7,309,184 건", "expected": "match"}
+{"claim": "SHIP 배송이 4,285,701 건", "expected": "mismatch"}
+{"claim": "미반품 거래는 30,373,792 건", "expected": "match"}
+{"claim": "AFRICA 순매출 4,355억 달러", "expected": "match"}
+{"claim": "MIDDLE EAST 순매출 4,353억 달러", "expected": "match"}
+{"claim": "ASIA 순매출 4,367억 달러", "expected": "match"}
+{"claim": "EUROPE 순매출 8,301억 달러", "expected": "mismatch"}
+{"claim": "1995년 3,305억 달러", "expected": "match"}
+{"claim": "1992년 3,312억 달러", "expected": "match"}
+{"claim": "1998년 1,937억 달러", "expected": "match"}
+{"claim": "완료 주문은 730만 건", "expected": "match"}
+{"claim": "FOB 배송이 8,569,760 건", "expected": "match"}
+{"claim": "누적 순매출은 21,791억 달러", "expected": "match"}
+{"claim": "누적 고객은 150만 명", "expected": "match"}
+{"claim": "건당 평균 주문금액은 105,760달러", "expected": "mismatch"}
+{"claim": "AFRICA 순매출 4,355억 달러", "expected": "match"}
+{"claim": "EUROPE 순매출 4,369억 달러", "expected": "match"}
+{"claim": "HOUSEHOLD 부문 4,348억 달러", "expected": "match"}
+{"claim": "BUILDING 부문 4,364억 달러", "expected": "match"}
+{"claim": "AUTOMOBILE 부문 4,359억 달러", "expected": "match"}
+{"claim": "완료 주문은 7,309,184 건", "expected": "match"}
+{"claim": "누적 순매출은 2조 1,791억 달러", "expected": "match"}
+{"claim": "누적 고객은 150만 명", "expected": "match"}
+{"claim": "건당 평균 주문금액은 151,087.0달러", "expected": "match"}
+{"claim": "ASIA 순매출 4,367억 달러", "expected": "match"}
+{"claim": "AMERICA 순매출 2,608억 달러", "expected": "mismatch"}
+{"claim": "AFRICA 순매출 4,355억 달러", "expected": "match"}
+{"claim": "1992년 4,636억 달러", "expected": "mismatch"}
+{"claim": "1997년 3,304억 달러", "expected": "match"}
+{"claim": "완료 주문은 730만 건", "expected": "match"}
+{"claim": "TRUCK 배송이 856만 건", "expected": "match"}
+{"claim": "누적 순매출은 21,791억 달러", "expected": "match"}
+{"claim": "누적 고객은 1,500,000명", "expected": "match"}
+{"claim": "건당 평균 주문금액은 151,087.0달러", "expected": "match"}
+{"claim": "ASIA 순매출 4,367억 달러", "expected": "match"}
+{"claim": "AMERICA 순매출 4,348억 달러", "expected": "match"}
+{"claim": "1996년 3,315억 달러", "expected": "match"}
+{"claim": "1994년 3,309억 달러", "expected": "match"}
+{"claim": "1998년 1,937억 달러", "expected": "match"}
+{"claim": "REG AIR 배송이 857만 건", "expected": "match"}
+{"claim": "MIDDLE EAST 순매출 4,353억 달러", "expected": "match"}
+{"claim": "AFRICA 순매출 4,355억 달러", "expected": "match"}
+{"claim": "EUROPE 순매출 4,369억 달러", "expected": "match"}
+{"claim": "ASIA 순매출 4,367억 달러", "expected": "match"}
+{"claim": "HOUSEHOLD 부문 4,348억 달러", "expected": "match"}
+{"claim": "AUTOMOBILE 부문 4,359억 달러", "expected": "match"}
+{"claim": "1995년 3,305억 달러", "expected": "match"}
+{"claim": "1994년 3,309억 달러", "expected": "match"}
+{"claim": "1996년 3,315억 달러", "expected": "match"}
+{"claim": "RAIL 배송이 15,429,319 건", "expected": "mismatch"}
+{"claim": "미반품 거래는 2,126만 건", "expected": "mismatch"}
+{"claim": "ASIA 순매출 4,367억 달러", "expected": "match"}
+{"claim": "MIDDLE EAST 순매출 4,353억 달러", "expected": "match"}
+{"claim": "AMERICA 순매출 4,348억 달러", "expected": "match"}
+{"claim": "EUROPE 순매출 9,611억 달러", "expected": "mismatch"}
+{"claim": "HOUSEHOLD 부문 4,348억 달러", "expected": "match"}
+{"claim": "MACHINERY 부문 4,362억 달러", "expected": "match"}
+{"claim": "BUILDING 부문 8,291억 달러", "expected": "mismatch"}
+{"claim": "완료 주문은 7,309,184 건", "expected": "match"}
+{"claim": "REG AIR 배송이 8,570,280 건", "expected": "match"}
+{"claim": "미반품 거래는 3,037만 건", "expected": "match"}
+{"claim": "누적 순매출은 2조 1,791억 달러", "expected": "match"}
+{"claim": "누적 고객은 1,500,000명", "expected": "match"}
+{"claim": "건당 평균 주문금액은 302,174달러", "expected": "mismatch"}
+{"claim": "MACHINERY 부문 4,362억 달러", "expected": "match"}
+{"claim": "FURNITURE 부문 4,358억 달러", "expected": "match"}
+{"claim": "HOUSEHOLD 부문 4,348억 달러", "expected": "match"}
+{"claim": "미반품 거래는 2,126만 건", "expected": "mismatch"}
+{"claim": "누적 순매출은 2조 1,791억 달러", "expected": "match"}
+{"claim": "누적 고객은 1,500,000명", "expected": "match"}
+{"claim": "건당 평균 주문금액은 226,630달러", "expected": "mismatch"}
+{"claim": "AFRICA 순매출 8,274억 달러", "expected": "mismatch"}
+{"claim": "AMERICA 순매출 4,348억 달러", "expected": "match"}
+{"claim": "ASIA 순매출 4,367억 달러", "expected": "match"}
+{"claim": "EUROPE 순매출 9,611억 달러", "expected": "mismatch"}
+{"claim": "FURNITURE 부문 4,358억 달러", "expected": "match"}
+{"claim": "HOUSEHOLD 부문 6,087억 달러", "expected": "mismatch"}
+{"claim": "AUTOMOBILE 부문 6,974억 달러", "expected": "mismatch"}
+{"claim": "TRUCK 배송이 12,851,323 건", "expected": "mismatch"}
+{"claim": "미반품 거래는 2,126만 건", "expected": "mismatch"}
+{"claim": "EUROPE 순매출 4,369억 달러", "expected": "match"}
+{"claim": "AMERICA 순매출 4,348억 달러", "expected": "match"}
+{"claim": "AFRICA 순매출 4,355억 달러", "expected": "match"}
+{"claim": "MIDDLE EAST 순매출 4,353억 달러", "expected": "match"}
+{"claim": "1997년 3,304억 달러", "expected": "match"}
+{"claim": "1995년 3,305억 달러", "expected": "match"}
+{"claim": "1992년 3,312억 달러", "expected": "match"}
+{"claim": "미반품 거래는 30,373,792 건", "expected": "match"}
+{"claim": "MIDDLE EAST 순매출 4,353억 달러", "expected": "match"}
+{"claim": "EUROPE 순매출 6,990억 달러", "expected": "mismatch"}
+{"claim": "AMERICA 순매출 4,348억 달러", "expected": "match"}
+{"claim": "AFRICA 순매출 4,355억 달러", "expected": "match"}
+{"claim": "FURNITURE 부문 4,358억 달러", "expected": "match"}
+{"claim": "MACHINERY 부문 8,287억 달러", "expected": "mismatch"}
+{"claim": "완료 주문은 7,309,184 건", "expected": "match"}
+{"claim": "SHIP 배송이 8,571,402 건", "expected": "match"}
+{"claim": "AFRICA 순매출 8,274억 달러", "expected": "mismatch"}
+{"claim": "MIDDLE EAST 순매출 4,353억 달러", "expected": "match"}
+{"claim": "ASIA 순매출 4,367억 달러", "expected": "match"}
+{"claim": "BUILDING 부문 4,364억 달러", "expected": "match"}
+{"claim": "FURNITURE 부문 4,358억 달러", "expected": "match"}
+{"claim": "1995년 3,305억 달러", "expected": "match"}
+{"claim": "1992년 3,312억 달러", "expected": "match"}
+{"claim": "1997년 3,304억 달러", "expected": "match"}
+{"claim": "완료 주문은 1,461만 건", "expected": "mismatch"}
+{"claim": "AIR 배송이 856만 건", "expected": "match"}
+{"claim": "1997년 3,304억 달러", "expected": "match"}
+{"claim": "1994년 3,309억 달러", "expected": "match"}
+{"claim": "완료 주문은 730만 건", "expected": "match"}
+{"claim": "미반품 거래는 21,261,654 건", "expected": "mismatch"}
+{"claim": "누적 순매출은 21,791억 달러", "expected": "match"}
+{"claim": "누적 고객은 150만 명", "expected": "match"}
+{"claim": "건당 평균 주문금액은 151,087.0달러", "expected": "match"}
+{"claim": "ASIA 순매출 4,367억 달러", "expected": "match"}
+{"claim": "MIDDLE EAST 순매출 4,353억 달러", "expected": "match"}
+{"claim": "AMERICA 순매출 4,348억 달러", "expected": "match"}
+{"claim": "HOUSEHOLD 부문 4,348억 달러", "expected": "match"}
+{"claim": "FURNITURE 부문 4,358억 달러", "expected": "match"}
+{"claim": "BUILDING 부문 9,600억 달러", "expected": "mismatch"}
+{"claim": "1998년 1,937억 달러", "expected": "match"}
+{"claim": "1994년 3,309억 달러", "expected": "match"}
+{"claim": "1995년 3,305억 달러", "expected": "match"}
+{"claim": "누적 순매출은 21,791억 달러", "expected": "match"}
+{"claim": "누적 고객은 1,500,000명", "expected": "match"}
+{"claim": "건당 평균 주문금액은 151,087.0달러", "expected": "match"}
+{"claim": "1997년 3,304억 달러", "expected": "match"}
+{"claim": "1998년 3,099억 달러", "expected": "mismatch"}
+{"claim": "완료 주문은 7,309,184 건", "expected": "match"}
+{"claim": "미반품 거래는 30,373,792 건", "expected": "match"}
+{"claim": "MIDDLE EAST 순매출 2,611억 달러", "expected": "mismatch"}
+{"claim": "AFRICA 순매출 4,355억 달러", "expected": "match"}
+{"claim": "AMERICA 순매출 4,348억 달러", "expected": "match"}
+{"claim": "AUTOMOBILE 부문 4,359억 달러", "expected": "match"}
+{"claim": "MACHINERY 부문 4,362억 달러", "expected": "match"}
+{"claim": "HOUSEHOLD 부문 2,608억 달러", "expected": "mismatch"}
+{"claim": "REG AIR 배송이 8,570,280 건", "expected": "match"}
+{"claim": "EUROPE 순매출 4,369억 달러", "expected": "match"}
+{"claim": "MIDDLE EAST 순매출 4,353억 달러", "expected": "match"}
+{"claim": "AFRICA 순매출 4,355억 달러", "expected": "match"}
+{"claim": "HOUSEHOLD 부문 4,348억 달러", "expected": "match"}
+{"claim": "AUTOMOBILE 부문 4,359억 달러", "expected": "match"}
+{"claim": "FURNITURE 부문 4,358억 달러", "expected": "match"}
+{"claim": "1993년 3,308억 달러", "expected": "match"}
+{"claim": "1998년 1,937억 달러", "expected": "match"}
+{"claim": "FOB 배송이 856만 건", "expected": "match"}
+{"claim": "누적 순매출은 21,791억 달러", "expected": "match"}
+{"claim": "누적 고객은 1,500,000명", "expected": "match"}
+{"claim": "건당 평균 주문금액은 151,087.0달러", "expected": "match"}
+{"claim": "ASIA 순매출 4,367억 달러", "expected": "match"}
+{"claim": "MIDDLE EAST 순매출 4,353억 달러", "expected": "match"}
+{"claim": "AMERICA 순매출 4,348억 달러", "expected": "match"}
+{"claim": "AFRICA 순매출 4,355억 달러", "expected": "match"}
+{"claim": "MACHINERY 부문 4,362억 달러", "expected": "match"}
+{"claim": "HOUSEHOLD 부문 4,348억 달러", "expected": "match"}
+{"claim": "AUTOMOBILE 부문 4,359억 달러", "expected": "match"}
+{"claim": "1996년 3,315억 달러", "expected": "match"}
+{"claim": "1993년 3,308억 달러", "expected": "match"}
+{"claim": "미반품 거래는 3,037만 건", "expected": "match"}
+{"claim": "AMERICA 순매출 6,087억 달러", "expected": "mismatch"}
+{"claim": "ASIA 순매출 4,367억 달러", "expected": "match"}
+{"claim": "AFRICA 순매출 6,097억 달러", "expected": "mismatch"}
+{"claim": "BUILDING 부문 4,364억 달러", "expected": "match"}
+{"claim": "HOUSEHOLD 부문 4,348억 달러", "expected": "match"}
+{"claim": "1992년 3,312억 달러", "expected": "match"}
+{"claim": "1994년 3,309억 달러", "expected": "match"}
+{"claim": "1995년 7,271억 달러", "expected": "mismatch"}
+{"claim": "완료 주문은 730만 건", "expected": "match"}
+{"claim": "미반품 거래는 30,373,792 건", "expected": "match"}
+{"claim": "MIDDLE EAST 순매출 4,353억 달러", "expected": "match"}
+{"claim": "ASIA 순매출 4,367억 달러", "expected": "match"}
+{"claim": "AMERICA 순매출 4,348억 달러", "expected": "match"}
+{"claim": "1995년 1,983억 달러", "expected": "mismatch"}
+{"claim": "1993년 3,308억 달러", "expected": "match"}
+{"claim": "완료 주문은 3,654,592 건", "expected": "mismatch"}
+{"claim": "MAIL 배송이 8,569,053 건", "expected": "match"}
+{"claim": "미반품 거래는 3,037만 건", "expected": "match"}

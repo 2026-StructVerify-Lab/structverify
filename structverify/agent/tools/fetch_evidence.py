@@ -417,8 +417,16 @@ class FetchEvidenceTool(ToolBase):
 
         # source 선택
         ds_config = context.config.get("data_sources", {}) if context.config else {}
-        default_source = ds_config.get("default_source", "kosis")
+        # default_source 미지정이면 enabled 첫 소스로 폴백 (하드코딩 kosis 방지)
+        default_source = ds_config.get("default_source") or (ds_config.get("enabled") or ["kosis"])[0]
         source_name = (input_data.get("source") or default_source).strip()
+        # LLM이 미등록 소스(프롬프트 잔재 'kosis' 등)를 지정하면 사용 가능한 소스로 강제.
+        if context.datasources and source_name not in context.datasources:
+            _avail = list(context.datasources.keys())
+            source_name = (
+                default_source if default_source in context.datasources
+                else (_avail[0] if _avail else source_name)
+            )
 
         # ── [v6.21] verified_facts 캐시 조회 ──────────────────────────
         # 같은 (indicator, time_period)를 다른 claim이 이미 검증했으면
@@ -523,7 +531,15 @@ class FetchEvidenceTool(ToolBase):
             ((context.config or {}).get("data_sources") or {})
             .get("kosis") or {}
         ).get("catalog_ranker") or {}
-        _ranker_enabled = bool(_ranker_cfg.get("enabled", False))
+        # 랭커 적용 여부는 소스 프로파일의 검색 전략(retrieval_plan.use_ranker)이 결정한다.
+        #   - 지표가 방대한 소스 → use_ranker=True (의미 순위 필요)
+        #   - 지표가 적은 소스   → use_ranker=False (키워드로 충분, 랭커가 오히려 방해)
+        # 프로파일이 없으면(예: kosis 등 프로파일 미생성) 기존 동작(config enabled) 유지.
+        _plan = ((context.config or {}).get("_source_profile") or {}).get("retrieval_plan") or {}
+        if _plan:
+            _ranker_enabled = bool(_ranker_cfg.get("enabled", False)) and bool(_plan.get("use_ranker"))
+        else:
+            _ranker_enabled = bool(_ranker_cfg.get("enabled", False)) and source_name == "kosis"
 
         # 후보 pool 구성 — ranker 활성/비활성에 따라 다름
         if _ranker_enabled and context.workspace is not None:
@@ -884,7 +900,8 @@ class FetchEvidenceTool(ToolBase):
                             "unit": unit or "",
                             "time_period": time_period or params.get("time_period") or "",
                             "source": (
-                                f"kosis:{evidence_dict.get('stat_table_id') or candidate_id}"
+                                f"{evidence_dict.get('source') or 'kosis'}:"
+                                f"{evidence_dict.get('stat_table_id') or candidate_id}"
                             ),
                             "claim_id": str(context.claim_id),
                             "verdict": "fetched",

@@ -158,8 +158,16 @@ class CatalogSearchTool(ToolBase):
 
         # source 선택
         ds_config = context.config.get("data_sources", {}) if context.config else {}
-        default_source = ds_config.get("default_source", "kosis")
+        # default_source 미지정이면 enabled 첫 소스로 폴백 (하드코딩 kosis 방지)
+        default_source = ds_config.get("default_source") or (ds_config.get("enabled") or ["kosis"])[0]
         source_name = (input_data.get("source") or default_source).strip()
+        # LLM이 미등록 소스(프롬프트 잔재 'kosis' 등)를 지정하면 사용 가능한 소스로 강제.
+        if context.datasources and source_name not in context.datasources:
+            _avail = list(context.datasources.keys())
+            source_name = (
+                default_source if default_source in context.datasources
+                else (_avail[0] if _avail else source_name)
+            )
 
         # DataSource 인스턴스 찾기
         source = context.datasources.get(source_name) if context.datasources else None

@@ -7,9 +7,10 @@ services:
     image: pgvector/pgvector:pg16
     container_name: factcheck-db
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: 1234
-      POSTGRES_DB: factcheck
+      # config.py postgres_dsn 기본값(structverify:structverify@localhost:5432/structverify)에 맞춤
+      POSTGRES_USER: structverify
+      POSTGRES_PASSWORD: structverify
+      POSTGRES_DB: structverify
     ports:
       - "5432:5432"
     volumes:

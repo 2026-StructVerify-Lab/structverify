@@ -133,6 +133,40 @@ async def run_verification_background(
         from structverify.core.config_loader import load_config
         _cfg = load_config()
         _cfg.setdefault("agent", {}).setdefault("workspace", {})["external_job_id"] = str(job_id)
+
+        # [정답 데이터 = 회사 규정(custom_docs)] — datasources에 등록된 규정 소스가 있으면
+        # KOSIS 수치검증 대신 conformance(준수판정) 흐름으로. (기본/KOSIS는 아래 기존 경로 그대로)
+        from sv_platform.sources_registry import get_source, run_conformance
+        _conf_ids = [d for d in (datasources or []) if get_source(d)]
+        if _conf_ids:
+            doc_text = source_data or ""
+            if source_type in ("pdf", "docx") and source_uri:
+                from structverify.retrieval.chunking import read_document
+                doc_text = read_document(source_uri)
+            # 테넌트 BYO config 오버레이 (LLM provider·키·tolerance)
+            _tenant_id = None
+            async with _session_factory() as _db_t:
+                _jt = await _db_t.get(Job, job_id)
+                _tenant_id = str(_jt.tenant_id) if _jt else None
+            if _tenant_id:
+                from sv_platform.tenant_config import build_engine_config
+                _eng = build_engine_config(_tenant_id)
+                _cfg = dict(_cfg)
+                _cfg["llm"] = {**_cfg.get("llm", {}), **_eng["llm"]}
+                _cfg["verification"] = {**_cfg.get("verification", {}), **_eng["verification"]}
+            _result = await run_conformance(_conf_ids[0], doc_text, _cfg)
+            async with _session_factory() as db_conf:
+                job_conf = await db_conf.get(Job, job_id)
+                if job_conf is not None:
+                    job_conf.status = "completed"
+                    job_conf.result = _result
+                    job_conf.progress = 100
+                    job_conf.current_step = "준수판정 완료"
+                    job_conf.completed_at = datetime.now(timezone.utc)
+                    await db_conf.commit()
+            logger.info(f"[conformance] job={job_id} 완료 (위반 {_result.get('violations')}/{_result.get('total')})")
+            return
+
         pipeline = VerificationPipeline(config=_cfg)
         pipeline_source = _resolve_pipeline_source(source_type, source_data, source_uri)
 

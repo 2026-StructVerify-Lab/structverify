@@ -130,3 +130,38 @@ def resolve_prompt_for_step(
         if few_shot_examples_from_pack(pack, section=section):
             return inject_few_shot(base_prompt, pack, section=section)
     return base_prompt
+
+
+def resolve_step_prompt(
+    default_template: str,
+    fmt_kwargs: dict[str, Any],
+    domain: str | None,
+    config: dict | None,
+    *,
+    step: str,
+) -> str:
+    """step별 프롬프트 해석 — 도메인팩이 `{step}_prompt`로 *기본 정의 자체를 교체* 가능.
+
+    few-shot append(resolve_prompt_for_step)로는 base 프롬프트의 강한 기준을 못 이기는
+    경우(예: 컴플라이언스 check-worthiness)를 위해, 도메인팩이 base 프롬프트를 통째로
+    바꿀 수 있게 한다. 교체 없으면 default_template. 이후 few-shot 예시를 append.
+
+    default_template / 교체 template 은 fmt_kwargs로 .format() 된다 (예: {sentence}).
+    """
+    tmpl = default_template
+    # 1) config.advanced.prompt_overrides.{step} — 배포 전역(도메인 무관). 컴플라이언스 배포용.
+    _ov = ((config or {}).get("advanced", {}) or {}).get("prompt_overrides", {}) or {}
+    if _ov.get("enabled") and isinstance(_ov.get(step), str) and _ov[step].strip():
+        tmpl = _ov[step]
+        logger.info(f"[prompts] step={step} config override 프롬프트 적용")
+    # 2) 도메인팩 {step}_prompt — 도메인별. config override 없을 때만.
+    pack = load_domain_pack(domain, config) if domain else None
+    if tmpl is default_template and pack and isinstance(pack.get(f"{step}_prompt"), str):
+        tmpl = pack[f"{step}_prompt"]
+        logger.info(f"[prompts] step={step} 도메인({domain}) 프롬프트 교체 적용")
+    base = tmpl.format(**fmt_kwargs)
+    if pack:
+        for section in (f"{step}_few_shot", f"{step}_examples", step, "few_shot_examples"):
+            if few_shot_examples_from_pack(pack, section=section):
+                return inject_few_shot(base, pack, section=section)
+    return base

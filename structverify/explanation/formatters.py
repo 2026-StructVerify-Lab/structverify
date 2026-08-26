@@ -18,7 +18,7 @@ def _mismatch_reason_text(mismatch_type: MismatchType | None) -> str:
 def _unverifiable_reason(claim: Claim, result: VerificationResult) -> str:
     """검증 불가 이유를 구체적으로 서술한다."""
     if result.evidence is None:
-        return "KOSIS에서 관련 통계표를 찾지 못함"
+        return "기준 데이터에서 관련 항목을 찾지 못함"
     if result.evidence.official_value is None:
         return "통계표는 찾았으나 해당 시점/대상의 수치가 없음"
     if claim.schema is None or claim.schema.value is None:

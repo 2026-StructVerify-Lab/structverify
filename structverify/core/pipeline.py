@@ -125,6 +125,9 @@ class VerificationPipeline:
         """
         src = SourceType(source_type)
         logger.info(f"파이프라인 시작: {src.value}")
+        import structverify.progress as _progress
+        _enabled = list((self.config.get("data_sources", {}) or {}).get("enabled", []) or [])
+        _progress.emit("start", source=", ".join(_enabled) or src.value)
 
         # ─────────────────────────────────────────────
         # Step 1~2: 입력 → 전처리 → SIR Tree
@@ -167,15 +170,20 @@ class VerificationPipeline:
         # Step 3~9: Runtime Agent 실행
         claims, results, nodes, edges = await self.runtime_agent.process(sir_doc)
 
-        # [v1] - 박재윤: Claims → PostgreSQL 저장
-        if claims:
-            await self.db_manager.save_claims(claims, domain=sir_doc.detected_domain, source_type=src.value)
-            logger.info(f"Claims 저장 완료: {len(claims)}건")
-
-        # [v1] - 박재윤: Results → PostgreSQL 저장
-        if results:
-            await self.db_manager.save_results(results, claims)
-            logger.info(f"Results 저장 완료: {len(results)}건")
+        # [v1] - 박재윤: Claims/Results → PostgreSQL 저장 (플랫폼 전용).
+        # 오픈소스 라이브러리 경로에는 postgres가 없으므로 저장 실패가
+        # 검증 자체를 죽이지 않게 감싼다 (psycopg2 미설치/연결불가 → 경고 후 진행).
+        try:
+            if claims:
+                await self.db_manager.save_claims(claims, domain=sir_doc.detected_domain, source_type=src.value)
+                logger.info(f"Claims 저장 완료: {len(claims)}건")
+            if results:
+                await self.db_manager.save_results(results, claims)
+                logger.info(f"Results 저장 완료: {len(results)}건")
+        except ImportError as e:
+            logger.debug(f"결과 저장 스킵 (DB 드라이버 없음 — 라이브러리 모드): {e}")
+        except Exception as e:  # noqa: BLE001 — 저장 실패가 검증 결과를 무효화하지 않음
+            logger.warning(f"결과 저장 실패 (검증 결과는 유효): {e}")
 
         # TODO [박재윤]: Nodes/Edges → Neo4j 저장
         # await self.graph_store.merge_nodes(nodes)
@@ -205,6 +213,7 @@ class VerificationPipeline:
             domain_pack_used=sir_doc.detected_domain,
         )
         logger.info(f"파이프라인 완료: {len(results)} results")
+        _progress.emit("done", count=len(results))
         return report
 
 

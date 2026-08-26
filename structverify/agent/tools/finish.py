@@ -330,7 +330,10 @@ class FinishTool(ToolBase):
                     time=ev["time_period"],
                     resolved_value=ev["value"],
                     resolved_unit=ev["unit"] or None,
-                    source=(f"KOSIS:{ev['stat_id']}" if ev["stat_id"] else "KOSIS"),
+                    source=(
+                        f"{ev.get('source') or 'kosis'}:{ev['stat_id']}"
+                        if ev["stat_id"] else (ev.get("source") or "kosis")
+                    ),
                     source_time=ev["time_period"] or None,
                 )
                 data_points.append(_spec)

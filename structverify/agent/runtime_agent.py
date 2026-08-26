@@ -145,6 +145,7 @@ class RuntimeAgent:
         """
         import structverify.retrieval.kosis_source  # noqa: F401 — @register_datasource
         import structverify.retrieval.custom_csv_source  # noqa: F401 — @register_datasource
+        import structverify.retrieval.custom_db_source  # noqa: F401 — @register_datasource
         from structverify.retrieval.registry import build_all_enabled
 
         ds_cfg = self.config.get("data_sources") or {}
@@ -158,6 +159,36 @@ class RuntimeAgent:
             build_cfg[name] = kosis_ds_cfg if name == "kosis" else (ds_cfg.get(name) or {})
 
         return {ds.name: ds for ds in build_all_enabled(build_cfg)}
+
+    async def _ensure_source_profile(self) -> None:
+        """연결된 custom 소스(custom_db/csv/docs)를 프로파일링해 config에 주입한다.
+
+        탐지·스키마가 'KOSIS 통계인가?' 대신 '이 소스로 검증되나?'를 기준으로 삼게 한다.
+        공공소스(kosis)만 연결됐으면 스킵 → 기존 동작 보존.
+        """
+        if self.config.get("_source_profile"):
+            return
+        ds_cfg = self.config.get("data_sources", {}) or {}
+        enabled = list(ds_cfg.get("enabled", []) or [])
+        custom = [n for n in enabled if n in ("custom_db", "custom_csv", "custom_docs")]
+        if not custom:
+            return
+        try:
+            from structverify.agent.source_profiler import profile_source
+            datasources = self._build_datasources()
+            name = custom[0]
+            ds = datasources.get(name)
+            if ds is None:
+                return
+            profile = await profile_source(ds, name, self.config)
+            if not profile.is_empty():
+                self.config["_source_profile"] = profile.to_dict()
+                logger.info(
+                    f"[Agent A] 소스 프로파일 주입: {name} — "
+                    f"domain={profile.domain!r}, 지표 {len(profile.indicators)}개"
+                )
+        except Exception as e:  # noqa: BLE001 — 프로파일 실패는 조용히(기존 탐지로 폴백)
+            logger.warning(f"[source-profiler] 프로파일 생성 실패: {e}")
 
     async def process(self, sir_doc: SIRDocument) -> tuple[
         list[Claim], list[VerificationResult], list[GraphNode], list[GraphEdge]
@@ -186,11 +217,18 @@ class RuntimeAgent:
         # Tool: HCX-DASH-002 (v3 API, 경량)
         # Thought: "이 문서의 도메인이 무엇인가?"
         # Observation: domain 문자열 + 설명
+        import structverify.progress as _progress
         domain, domain_desc = await classify_domain(sir_doc, self.config)
         self.config["detected_domain"] = domain
         self.config["detected_domain_desc"] = domain_desc
         memory.record_domain(domain, domain_desc)  # [머지 이수민 main]
         logger.info(f"[Agent A] Step 3 classify_domain → {domain} ({domain_desc})")
+        _progress.emit("step", stage="domain", name=f"도메인 분류 → {domain}", pct=12)
+
+        # ── [source-aware] 연결된 custom 소스를 프로파일링해 탐지 기준을 소스에 맞춤 ──
+        # KOSIS 등 공공소스만이면 스킵(기존 동작 유지). custom_db/csv/docs면 프로파일 주입.
+        _progress.emit("step", stage="profile", name="소스 프로파일링…", pct=22)
+        await self._ensure_source_profile()
 
         # ── Action: detect_claims ────────────────────────────────────
         # [4-1] candidate_scorer: HCX-DASH-002 (v3, 경량) → 0~1 점수
@@ -215,8 +253,17 @@ class RuntimeAgent:
             claims = await detect_claims(sir_doc, self.config)
             logger.info(f"[Agent A] Step 4 detect_claims → {len(claims)}건")
 
+        _progress.emit(
+            "claims", count=len(claims),
+            claims=[
+                {"id": str(c.claim_id), "text": (c.claim_text or "")[:140]}
+                for c in claims
+            ],
+        )
+
         if not claims:
             logger.info("[Agent A] 검증 가능한 주장 없음 — 파이프라인 종료")
+            _progress.emit("done", count=0)
             return [], [], [], []
 
         # ── [v4 김예슬] Context Window 부착 ────────────────────────────
@@ -402,6 +449,31 @@ class RuntimeAgent:
 
         # claim_id → 결과 매핑 (원래 claim 순서대로 정렬 위해)
         _results_by_id: dict[Any, tuple] = {}
+        _claim_disp_idx = {c.claim_id: i + 1 for i, c in enumerate(claims)}  # 탐지 순서 표시 index
+
+        async def _run_and_emit(_c):
+            # claim 컨텍스트를 이 태스크에 심는다 → 처리 중 발생하는 모든 로그가
+            # 이 claim에 태깅됨(병렬로 섞여도 정확히 분류). 각 claim이 끝나는 순간
+            # 결과 이벤트를 쏴 카드를 실시간 갱신.
+            _idx = _claim_disp_idx.get(_c.claim_id, 0)
+            _cid = str(_c.claim_id)
+            _tok = _progress.claim_var.set({"id": _cid, "idx": _idx})
+            try:
+                _out = await process_one_claim(_c)
+            finally:
+                _progress.claim_var.reset(_tok)
+            _r = _out[0]
+            _progress.emit(
+                "claim",
+                index=_idx,
+                claim_id=_cid,
+                claim=(_c.claim_text or ""),
+                verdict=getattr(getattr(_r, "verdict", None), "value", "") or "",
+                value=getattr(_r, "fetched_value", None),
+                unit=getattr(_r, "unit", "") or "",
+            )
+            return _out
+
         for _lvl_idx, _level_claims in enumerate(_exec_levels):
             if not _level_claims:
                 continue
@@ -410,7 +482,7 @@ class RuntimeAgent:
                 f"{len(_level_claims)}개 claim 병렬 시작"
             )
             _parallel = await asyncio.gather(
-                *[process_one_claim(c) for c in _level_claims]
+                *[_run_and_emit(c) for c in _level_claims]
             )
             for _c, _out in zip(_level_claims, _parallel):
                 _results_by_id[_c.claim_id] = _out

@@ -1,0 +1,24 @@
+{
+  "type": "object",
+  "datasource": "custom_csv",
+  "search_mode": "keyword",
+  "verdict_mode": "numeric",
+  "chunking": {
+    "strategy": "none",
+    "size": null,
+    "overlap": null
+  },
+  "embedding": {
+    "provider": "upstage",
+    "backend": "memory"
+  },
+  "column_mapping": {
+    "indicator": "indicator",
+    "year": "year",
+    "region": "region",
+    "value": "value",
+    "unit": "unit",
+    "operator": "operator"
+  },
+  "rationale": "데이터가 표형(custom_csv)이며, 수치 비교(numeric verdict)가 필요한 정형 데이터이므로 키워드 검색(keyword search)으로 충분합니다. chunking이 필요 없는 표형 데이터이므로 strategy를 'none'으로 설정했습니다. embedding은 사용하지 않으며, column_mapping은 원본 컬럼명을 그대로 유지합니다."
+}

@@ -121,7 +121,9 @@ async def test_embed_upstage_same_path(monkeypatch):
     _patch_openai_httpx(monkeypatch, {"data": [{"embedding": [0.3] * 1024}]}, captured=cap)
     vec = await EmbeddingClient({"provider": "upstage"}).embed("hi")
     assert vec == [0.3] * 1024
-    assert cap["json"]["dimensions"] == 1024     # 같은 공유 경로 (dimensions 강제)
+    # upstage embedding은 dimensions 파라미터 미지원 → 보내지 않아야 함 (보내면 실제 API가 거부)
+    assert "dimensions" not in cap["json"]
+    assert cap["json"]["model"] == "embedding-query"   # 유효 모델명 (solar-embedding-1-large는 무효)
 
 
 async def test_embed_openai_no_key_returns_none(monkeypatch):

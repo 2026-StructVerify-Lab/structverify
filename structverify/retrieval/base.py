@@ -110,8 +110,13 @@ class BaseDataSource(ABC):
         self,
         candidate_id: str,
         params: dict[str, Any] | None = None,
+        workspace: Any = None,
     ) -> EvidenceData | None:
         """실제 데이터 조회.
+
+        workspace: (선택) source별 캐시 핸들. KOSIS는 raw 응답 캐싱에 사용,
+            캐시가 불필요한 소스(CSV 등)는 받되 무시한다. 호출부(FetchEvidenceTool)가
+            모든 소스에 workspace를 넘기므로 시그니처에 포함한다.
 
         Args:
             candidate_id: search_catalog 결과의 'id'.

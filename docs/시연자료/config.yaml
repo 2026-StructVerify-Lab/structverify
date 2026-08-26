@@ -1,0 +1,55 @@
+# ── StructVerify 전체 설정 (라이브러리가 따르는 config) ──
+# build_config()가 이 기본값을 깔고, from_file(provider=..., tolerance=...) 인자로 덮어씁니다.
+
+llm:                          # 판정·추론에 쓰는 LLM
+  provider: upstage           #   upstage | openai | gemini | hcx
+  temperature: 0.1            #   낮을수록 일관된 판정
+  max_tokens: 4096            #   응답 최대 토큰
+  min_call_interval_ms: 600   #   호출 간격(rate limit) — 429 방지
+  # 모델명은 provider에 맞게 자동 선택 (upstage=solar-pro2, openai=gpt-4o-mini …)
+
+embedding:                    # 임베딩 "클라이언트" (의미검색·색인에 사용)
+  provider: upstage           #   보통 llm과 동일 (upstage=embedding-query/passage)
+  cache: true                 #   지표 임베딩 인덱스를 디스크에 캐시 → 첫 사용만 구축, 이후 즉시 로드
+  # cache_dir: ./.sv_emb      #   캐시 위치(선택, 기본 임시디렉토리). 데이터 바뀌면 자동 재구축.
+
+verification:                 # 판정 기준
+  tolerance_percent: 1.0      #   수치 비교 허용 오차(%)
+  min_confidence: 0.7         #   이 신뢰도 미만이면 '판단불가'로
+
+agent:                        # ReAct 에이전트 (agent=True 일 때 동작)
+  enabled: true
+  loop:
+    mode: reflect
+    max_iterations: 10        #   최대 검색·재시도 횟수
+    early_stop_on_confidence: 0.9
+  budget:
+    max_tokens_per_job: 100000    #   문서당 토큰 상한
+    max_concurrent_claims: 3      #   동시 검증 개수
+
+data_sources:                 # 사실검증(Verifier)용 기준 데이터.
+                              # 규정 준수(Ruleset)는 올린 규정집을 직접 쓰므로 이 설정과 무관.
+  enabled: [custom_db]        #   kosis(공공통계) | custom_csv(회사 표) | custom_db(회사 DB) | custom_docs(문서)
+  default_source: custom_db
+
+  # ── 회사 DB 소스 — 임베딩 사용/미사용을 여기서 정한다 ──
+  custom_db:
+    dsn_env: SNOWFLAKE_DSN     #   연결 문자열(환경변수 이름). 또는 dsn: "snowflake://..."
+    table: SV_DEMO.PUBLIC.RETAIL_KPI
+    columns: { indicator: INDICATOR, time_period: YEAR, region: REGION, value: VALUE, unit: UNIT }
+
+    # 검색 방식 = 임베딩 의미검색 vs 키워드. 세 가지로 명시 제어:
+    use_embedding: auto        #   auto(기본) | true(항상 임베딩) | false(항상 키워드)
+    embed_threshold: 200       #   auto일 때: distinct 지표 > 이 값이면 임베딩, 아니면 키워드
+    # embedding: { cache: true }  #   (선택) 이 소스만 캐시 override — 없으면 전역 embedding 상속
+
+  # 예시 ② 임베딩 없는 소스(작은 표) — 키워드로 충분
+  # custom_csv:
+  #   csv_path: ./company.csv
+  #   use_embedding: false      #   임베딩 색인 안 만듦 → 첫 사용도 즉시(키워드 매칭)
+
+  # 예시 ③ 원장형 원시 DB — 에이전틱(text-to-SQL). 임베딩/지표정의 불필요
+  # custom_db:
+  #   dsn_env: SNOWFLAKE_DSN
+  #   agentic: true
+  #   tables: [CUSTOMER, ORDERS, LINEITEM]

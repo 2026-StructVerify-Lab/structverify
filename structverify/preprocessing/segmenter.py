@@ -29,7 +29,9 @@ def split_sentences(text: str) -> list[Sentence]:
         sentences.append(Sentence(
             sent_id=f"s{idx:04d}", text=s,
             char_offset_start=max(start, 0), char_offset_end=end,
-            has_numeric=bool(NUMERIC_PATTERN.search(s)),
+            # 실제 필드는 has_numeric_surface — has_numeric은 읽기 전용 property라
+            # 생성자에 넘기면 pydantic이 무시해 탐지가 죽는다(항상 False).
+            has_numeric_surface=bool(NUMERIC_PATTERN.search(s)),
             graph_anchor_id=anchor_id,
         ))
         offset = end

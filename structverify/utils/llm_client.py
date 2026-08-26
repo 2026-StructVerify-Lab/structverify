@@ -72,14 +72,25 @@ class _HCXRateLimiter:
         self._min_interval: float = 0.0
         self._headers_logged: bool = False
 
+        self._max_concurrency: int = 0
+        self._sem: "asyncio.Semaphore | None" = None
+
     def configure(self, interval_sec: float) -> None:
         """max(기존, 새 값)로 갱신 — 더 빡센 설정이 이김."""
         if interval_sec > self._min_interval:
             self._min_interval = interval_sec
             logger.info(
-                f"[hcx_rate_limiter] min_interval={interval_sec:.3f}s "
+                f"[llm_throttle] min_interval={interval_sec:.3f}s "
                 f"(= ≤{1.0/interval_sec:.1f} req/sec)"
             )
+
+    def configure_concurrency(self, n: int) -> None:
+        """한 번에 보낼 수 있는 최대 동시 LLM 요청 수 (config.llm.max_concurrency)."""
+        n = int(n or 0)
+        if n > 0 and n != self._max_concurrency:
+            self._max_concurrency = n
+            self._sem = None  # 실제 세마포어는 이벤트 루프 안에서 lazy 생성
+            logger.info(f"[llm_throttle] max_concurrency={n}")
 
     async def acquire(self) -> None:
         if self._min_interval <= 0:
@@ -91,6 +102,35 @@ class _HCXRateLimiter:
             if wait > 0:
                 await asyncio.sleep(wait)
             self._last_call_ts = time.monotonic()
+
+    def slot(self):
+        """동시성 상한 + 호출 간격을 함께 적용하는 async 컨텍스트. 모든 provider 공용.
+
+            async with _hcx_rate_limiter.slot():
+                resp = await client.create(...)
+        """
+        limiter = self
+
+        class _Slot:
+            async def __aenter__(self_inner):
+                if limiter._max_concurrency > 0:
+                    # 세마포어는 실행 중인 이벤트 루프에 바인딩 — 루프 바뀌면 재생성.
+                    loop = asyncio.get_running_loop()
+                    if limiter._sem is None or getattr(limiter, "_sem_loop", None) is not loop:
+                        limiter._sem = asyncio.Semaphore(limiter._max_concurrency)
+                        limiter._sem_loop = loop
+                self_inner._sem = limiter._sem
+                if self_inner._sem is not None:
+                    await self_inner._sem.acquire()
+                await limiter.acquire()  # 호출 간격 스페이싱
+                return self_inner
+
+            async def __aexit__(self_inner, *exc):
+                if self_inner._sem is not None:
+                    self_inner._sem.release()
+                return False
+
+        return _Slot()
 
     def _log_headers_if_first(self, headers: Any) -> None:
         """첫 429 응답 헤더의 rate-limit 관련 키를 한 번만 로그. HCX 실제 한도 파악용."""
@@ -184,9 +224,12 @@ class LLMClient:
         # [v2 - 김예슬] Upstage(Solar) 지원 — OpenAI 호환 API (base_url만 다름).
         #   provider: "upstage" 로 두면 HCX 키 없이 Upstage 키로 동작. (pip install openai 필요)
         self.upstage_base_url = self.config.get("base_url", "https://api.upstage.ai/v1")
+        # [#64 후속] api_key_env가 HCX 기본(NCP_API_KEY) 잔재면 무시하고 UPSTAGE_API_KEY 사용.
+        #   (provider만 upstage로 바꿔도 default.yaml의 api_key_env=NCP 때문에 HCX키 집던 버그 방지)
+        _cfg_key_env = self.config.get("api_key_env", "")
         self.upstage_api_key = (
             self.config.get("_direct_api_key")
-            or os.environ.get(self.config.get("api_key_env", "UPSTAGE_API_KEY"), "")
+            or (os.environ.get(_cfg_key_env, "") if _cfg_key_env and _cfg_key_env != "NCP_API_KEY" else "")
             or os.environ.get("UPSTAGE_API_KEY", "")
         )
         # (upstage 모델 티어는 _PROVIDER_DEFAULT_MODELS["upstage"]에서 결정 — #64)
@@ -196,9 +239,10 @@ class LLMClient:
         self.gemini_base_url = self.config.get(
             "base_url", "https://generativelanguage.googleapis.com/v1beta/openai/"
         )
+        _cfg_key_env_g = self.config.get("api_key_env", "")
         self.gemini_api_key = (
             self.config.get("_direct_api_key")
-            or os.environ.get(self.config.get("api_key_env", "GEMINI_API_KEY"), "")
+            or (os.environ.get(_cfg_key_env_g, "") if _cfg_key_env_g and _cfg_key_env_g != "NCP_API_KEY" else "")
             or os.environ.get("GEMINI_API_KEY", "")
             or os.environ.get("GOOGLE_API_KEY", "")
         )
@@ -209,6 +253,9 @@ class LLMClient:
         _interval_ms = float(self.config.get("min_call_interval_ms", 0) or 0)
         if _interval_ms > 0:
             _hcx_rate_limiter.configure(_interval_ms / 1000.0)
+        # [2026] 전역 동시성 상한 — config.llm.max_concurrency (모든 provider 공용).
+        #   429(rate limit) 방지: 한 번에 보내는 LLM 요청 수를 이 값으로 제한.
+        _hcx_rate_limiter.configure_concurrency(self.config.get("max_concurrency", 0))
 
         # [2026-05-25] HTTP timeout 및 timeout 발생 시 retry 횟수.
         # 기존 60s 하드코딩 → 응답 평균 5~15초인데 60s 끝까지 기다림 + retry 없음 →
@@ -664,11 +711,12 @@ class LLMClient:
             messages.append({"role": "system", "content": system_prompt})
         messages.append({"role": "user", "content": prompt})
         client = AsyncOpenAI(api_key=api_key, base_url=base_url)
-        resp = await client.chat.completions.create(
-            model=model, messages=messages,
-            temperature=temperature if temperature is not None else self.temperature,
-            max_tokens=self.max_tokens,
-        )
+        async with _hcx_rate_limiter.slot():  # 동시성 상한 + 호출 간격 (429 방지)
+            resp = await client.chat.completions.create(
+                model=model, messages=messages,
+                temperature=temperature if temperature is not None else self.temperature,
+                max_tokens=self.max_tokens,
+            )
         return resp.choices[0].message.content
 
     async def _call_openai_compatible_structured(
@@ -701,11 +749,12 @@ class LLMClient:
         model = self.models.get("structured", self.default_model)
         client = AsyncOpenAI(api_key=api_key, base_url=base_url)
         try:
-            resp = await client.chat.completions.create(
-                model=model, messages=messages,
-                temperature=self.temperature, max_tokens=self.max_tokens,
-                response_format={"type": "json_object"},
-            )
+            async with _hcx_rate_limiter.slot():  # 동시성 상한 + 호출 간격 (429 방지)
+                resp = await client.chat.completions.create(
+                    model=model, messages=messages,
+                    temperature=self.temperature, max_tokens=self.max_tokens,
+                    response_format={"type": "json_object"},
+                )
         except Exception:
             resp = await client.chat.completions.create(
                 model=model, messages=messages,

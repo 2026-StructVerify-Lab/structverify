@@ -37,7 +37,9 @@ _PROVIDER_DEFAULTS: dict[str, dict[str, str]] = {
     "upstage": {
         "api_key_env": "UPSTAGE_API_KEY",
         "base_url": "https://api.upstage.ai/v1",
-        "model": "solar-embedding-1-large",
+        # Upstage 임베딩: 검색어=embedding-query, 문서색인=embedding-passage (4096-dim).
+        # (구 solar-embedding-1-large 는 무효). 기본은 query — 문서 색인 시 config로 passage 지정.
+        "model": "embedding-query",
     },
 }
 
@@ -66,9 +68,19 @@ class EmbeddingClient:
         # provider 디폴트는 두지 않되, 없으면 "hcx" (기존 동작 보존)
         self.provider = self.config.get("provider", "hcx")
         _defaults = _PROVIDER_DEFAULTS.get(self.provider, {})
-        self.model = self.config.get("model") or _defaults.get("model")
+        # [#64 후속] provider만 바꿔도 동작하도록, provider!=hcx인데 config 값이 HCX 잔재면 무시.
+        #   (default.yaml embedding: model=HCX-EMB-V2, api_key_env=NCP_API_KEY 이 남아있어도)
+        _user_model = self.config.get("model")
+        if _user_model and self.provider != "hcx" and str(_user_model).upper().startswith("HCX"):
+            _user_model = None
+        self.model = _user_model or _defaults.get("model")
         # 키는 *값*이 아니라 api_key_env *이름*으로 보관 → 호출 시점에 os.environ 조회 (lazy)
-        self._api_key_env = self.config.get("api_key_env") or _defaults.get("api_key_env", "")
+        _user_key_env = self.config.get("api_key_env")
+        if _user_key_env and self.provider != "hcx" and _user_key_env in ("NCP_API_KEY", "CLOVASTUDIO_API_KEY"):
+            _user_key_env = None
+        self._api_key_env = _user_key_env or _defaults.get("api_key_env", "")
+        # [BYO] 테넌트 키 직접 주입 (env 대신). SaaS 사용자별 키 주입용.
+        self._direct_api_key = self.config.get("_direct_api_key") or ""
         self.base_url = self.config.get("base_url") or _defaults.get("base_url", "")
         logger.info(
             f"[EmbeddingClient] provider={self.provider}, model={self.model!r}, "
@@ -77,31 +89,38 @@ class EmbeddingClient:
 
     @property
     def api_key(self) -> str:
-        """api_key_env가 가리키는 환경변수 값. 없으면 "" (예외 던지지 않음, lazy)."""
+        """직접 주입된 키(_direct_api_key) 우선, 없으면 api_key_env 환경변수 값."""
+        if self._direct_api_key:
+            return self._direct_api_key
         if not self._api_key_env:
             return ""
         return os.environ.get(self._api_key_env, "")
 
     # ── 공개 인터페이스 ──
 
-    async def embed(self, text: str) -> list[float] | None:
-        """단건 임베딩 — provider 분기."""
+    async def embed(self, text: str, role: str = "query") -> list[float] | None:
+        """단건 임베딩 — provider 분기.
+
+        role: "query"(검색어) | "passage"(문서/청크 색인). upstage는 role별 모델
+        (embedding-query / embedding-passage)로 비대칭 검색을 지원 → 검색 정확도↑.
+        hcx/openai는 단일 모델(role 무시).
+        """
         if self.provider == "hcx":
             return await self._embed_hcx(text)
         elif self.provider == "openai":
             return await self._embed_openai(text)
         elif self.provider == "upstage":
-            return await self._embed_upstage(text)
+            return await self._embed_upstage(text, role)
         raise ValueError(f"미지원 embedding provider: {self.provider}")
 
-    async def embed_batch(self, texts: list[str]) -> list[list[float]]:
-        """배치 임베딩 — provider 분기."""
+    async def embed_batch(self, texts: list[str], role: str = "passage") -> list[list[float]]:
+        """배치 임베딩 — provider 분기. role은 upstage 비대칭(query/passage)에만 적용."""
         if self.provider == "hcx":
             return await self._embed_batch_hcx(texts)
         elif self.provider == "openai":
             return await self._embed_batch_openai(texts)
         elif self.provider == "upstage":
-            return await self._embed_batch_upstage(texts)
+            return await self._embed_batch_upstage(texts, role)
         raise ValueError(f"미지원 embedding provider: {self.provider}")
 
     # ── provider별 실제 호출 (다음 단계 구현) ──
@@ -129,13 +148,16 @@ class EmbeddingClient:
         res = await self._embed_openai_compatible([text])
         return res[0] if res else None
 
-    async def _embed_upstage(self, text: str) -> list[float] | None:
-        # upstage도 OpenAI 호환 → 같은 경로 (base_url/model은 self에 provider별 반영됨)
-        res = await self._embed_openai_compatible([text])
+    async def _embed_upstage(self, text: str, role: str = "query") -> list[float] | None:
+        # upstage 비대칭: 사용자가 model 미지정이면 role별 기본(embedding-query/passage).
+        model = self.model
+        if not self.config.get("model"):
+            model = "embedding-passage" if role == "passage" else "embedding-query"
+        res = await self._embed_openai_compatible([text], model_override=model)
         return res[0] if res else None
 
     async def _embed_openai_compatible(
-        self, inputs: list[str]
+        self, inputs: list[str], model_override: str | None = None,
     ) -> list[list[float]] | None:
         """openai·upstage 공유. inputs(list) → 임베딩 list. 키 없으면 None, 예외→로그→None.
 
@@ -151,9 +173,11 @@ class EmbeddingClient:
             if _AsyncOpenAI is not None:
                 # OpenAI 공식 SDK 경로
                 client = _AsyncOpenAI(api_key=self.api_key, base_url=self.base_url)
-                resp = await client.embeddings.create(
-                    model=self.model, input=inputs, dimensions=EMBEDDING_DIM,
-                )
+                # dimensions는 openai만 지원 (upstage embedding은 미지원 → 보내면 에러).
+                _kw = {"model": model_override or self.model, "input": inputs}
+                if self.provider == "openai":
+                    _kw["dimensions"] = EMBEDDING_DIM
+                resp = await client.embeddings.create(**_kw)
                 vectors = [d.embedding for d in resp.data]
             else:
                 # SDK 없으면 httpx 로 POST {base_url}/embeddings
@@ -165,9 +189,10 @@ class EmbeddingClient:
                             "Content-Type": "application/json",
                         },
                         json={
-                            "model": self.model,
+                            "model": model_override or self.model,
                             "input": inputs,
-                            "dimensions": EMBEDDING_DIM,
+                            # dimensions는 openai만 지원 (upstage 미지원)
+                            **({"dimensions": EMBEDDING_DIM} if self.provider == "openai" else {}),
                         },
                     )
                     data = resp.json()
@@ -214,6 +239,10 @@ class EmbeddingClient:
         res = await self._embed_openai_compatible(texts)
         return res if res is not None else [[0.0] * EMBEDDING_DIM for _ in texts]
 
-    async def _embed_batch_upstage(self, texts: list[str]) -> list[list[float]]:
-        res = await self._embed_openai_compatible(texts)
+    async def _embed_batch_upstage(self, texts: list[str], role: str = "passage") -> list[list[float]]:
+        # 인덱싱은 passage 모델(문서), 검색은 query. 사용자가 model 지정하면 그대로.
+        model = self.model
+        if not self.config.get("model"):
+            model = "embedding-passage" if role == "passage" else "embedding-query"
+        res = await self._embed_openai_compatible(texts, model_override=model)
         return res if res is not None else [[0.0] * EMBEDDING_DIM for _ in texts]

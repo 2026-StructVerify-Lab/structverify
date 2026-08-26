@@ -20,21 +20,72 @@ Graph + JSON 하이브리드 저장 · 2-Agent 아키텍처 · 도메인 적응�
     → import/패키지 탐지가 가볍고, 선택적 deps 없이도 import 자체는 성공.
 """
 
-__all__ = [
+# .env 자동 로드 — `import structverify` 시점에 실행 위치의 .env를 읽는다.
+# (이미 설정된 환경변수는 덮어쓰지 않음. dotenv 부재 시 조용히 스킵.)
+try:
+    from dotenv import load_dotenv as _load_dotenv
+
+    _load_dotenv()
+except ImportError:  # pragma: no cover
+    pass
+
+
+# High-level ergonomic API (structverify.api) — the "point-and-call" surface.
+_API_SYMBOLS = frozenset({
+    "verify",       # one-shot fact verification → Report
+    "Verifier",     # reusable fact-verification engine
+    "Ruleset",      # bring-your-own rulebook → conformance checking
+    "DataSource",   # company data (CSV/docs) as ground truth
+    "Report",       # document-level result (iterable of Result)
+    "Result",       # single verified claim
+    "Verdict",      # single conformance decision
+    "build_config", # provider/key → full engine config
+    "configure_logging",  # console/file logging setup
+})
+
+# Low-level entry points (structverify.core.pipeline).
+_PIPELINE_SYMBOLS = frozenset({
     "verify_text",
     "verify_document",
     "VerificationEngine",
     "VerificationPipeline",
-]
-__version__ = "0.2.0"
+})
+
+# Live progress (structverify.progress) — local web dashboard + terminal bar.
+_PROGRESS_SYMBOLS = frozenset({
+    "progress_dashboard",
+})
+
+# Supervised learning loop (structverify.training) — light core (no torch);
+# actual QLoRA training is delegated to the [training] extra / recipe.
+_TRAINING_SYMBOLS = frozenset({
+    "LearningLoop", "DataCurator", "TrainDoctor", "EvalGate",
+    "build_seed_dataset", "export_dataset",
+})
+
+__all__ = sorted(_API_SYMBOLS | _PIPELINE_SYMBOLS | _PROGRESS_SYMBOLS | _TRAINING_SYMBOLS)
+__version__ = "0.3.4"
 
 
 def __getattr__(name: str):
-    # PEP 562 — 공개 심볼을 *사용 시점* 에 core.pipeline 에서 지연 로딩.
-    if name in __all__:
+    # PEP 562 — resolve public symbols lazily so ``import structverify`` stays
+    # light (no heavy pipeline/deps pulled until a symbol is actually used).
+    if name in _API_SYMBOLS:
+        from structverify import api
+
+        return getattr(api, name)
+    if name in _PIPELINE_SYMBOLS:
         from structverify.core import pipeline
 
         return getattr(pipeline, name)
+    if name in _PROGRESS_SYMBOLS:
+        from structverify import progress
+
+        return getattr(progress, name)
+    if name in _TRAINING_SYMBOLS:
+        from structverify import training
+
+        return getattr(training, name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 

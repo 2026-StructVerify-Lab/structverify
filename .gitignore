@@ -46,7 +46,10 @@ logs/
 Thumbs.db
 
 # -- config 파일 --
+# 개발용 로컬 config만 제외 (backend/config/default.yaml).
 config/default.yaml
+# 패키지에 번들되는 기본 config는 반드시 공개 (pip 설치 시 필요).
+!structverify/config/default.yaml
 
 kosis_catalog_cache.json
 /*.csv
@@ -54,6 +57,7 @@ kosis_catalog_cache.json
 # result files
 *.csv
 !tests/fixtures/*.csv
+!examples/demo/*.csv          # 데모 규정/참조 데이터는 공개 (README 예제가 참조)
 *.zip
 
 # python
@@ -90,3 +94,24 @@ test_outputs/
 태그
 /eval/datasets
 /eval/runs
+
+# ── Frontend (sv_platform UI) ──
+node_modules/
+.next/
+*.tsbuildinfo
+
+# ── 로컬 DB 파일 ──
+*.db
+*.sqlite3
+
+# ── 런타임 업로드/캐시 (커밋 제외) ──
+uploads/
+.sv_emb/
+structverify_emb/
+
+# ── 학습 산출물 (LoRA 어댑터 — GitHub 용량 제한, 로컬 보관) ──
+adapter/
+content/
+
+# ── 검증 실행 로그 (로컬 기록) ──
+official_verify_*.txt
