@@ -41,7 +41,7 @@
 
 각 claim마다 `_verify_with_agent()` → `agent/loop.py:agent_loop()`:
 
-```
+```text
 claim
  │
  ▼
@@ -202,7 +202,7 @@ output: {replan_count, new_plan?}
 - `job_id`: API job_id — 매 요청 cold start (멀티-테넌트 격리에 안전)
 
 ### 파일 구조
-```
+```text
 agent_workspace/job_<id>/
 ├── meta.json
 ├── source.txt                       원본 raw_text (markdown 포함, P18)
